@@ -1,24 +1,71 @@
+import { useId } from "react";
 
-
-
-
-export default function TextInput({label, handler, value, textboxsize, textarea, width='w-full', classes='', purchase_form, white_outline=false, text_color=''}:any) {
-
-
+export default function TextInput({
+    label,
+    value,
+    handler,
+    textarea = false,
+    rows = 4,
+    type = "text",
+    placeholder,
+    maxLength,
+    className = "",
+    hint,
+    autoComplete,
+    error,
+    inputMode,
+}: {
+    label: string;
+    value: string;
+    handler: (v: string) => void;
+    textarea?: boolean;
+    rows?: number;
+    type?: string;
+    placeholder?: string;
+    maxLength?: number;
+    className?: string;
+    hint?: string;
+    autoComplete?: string;
+    error?: string;
+    inputMode?: "text" | "numeric" | "tel" | "email";
+}) {
+    const id = useId();
 
     return (
-        <div className={`flex flex-col p-[10px] justify-center ${width} ${classes}`}>
-            <label htmlFor={`${label}${purchase_form ? '-purchase' : ''}`} className={`${text_color ? text_color : 'text-secondary'} text-smol`}>{label}</label>
-            {textarea ? 
+        <div className={`flex flex-col gap-1.5 w-full ${className}`}>
+            <div className="flex items-baseline justify-between gap-2">
+                <label htmlFor={id} className="field-label">{label}</label>
+                {maxLength && textarea && (
+                    <span className="text-xs text-muted">{value.length}/{maxLength}</span>
+                )}
+            </div>
+            {hint && <p className="text-sm text-muted -mt-1">{hint}</p>}
+            {textarea ? (
                 <textarea
-                    className={`border ${white_outline ? 'border-white' : 'border-black'} ${textboxsize ? textboxsize : 'h-[40px]'} p-[5px]`} 
-                    id={`${label}${purchase_form ? '-purchase' : ''}`} 
-                    onChange={(e:any) => e.target.value.length < 1000 ? handler(e.target.value) : null} 
+                    id={id}
+                    className="field resize-none"
+                    rows={rows}
                     value={value}
-                /> : 
-                <input className={`border ${white_outline ? 'border-white' : 'border-black'} ${textboxsize ? textboxsize : 'h-[40px]'} p-[5px]`} type='text' id={`${label}${purchase_form ? '-purchase' : ''}`}  onChange={(e:any) => handler(e.target.value)} value={value}/>
-            }
-            
+                    placeholder={placeholder}
+                    maxLength={maxLength}
+                    onChange={(e) => handler(e.target.value)}
+                />
+            ) : (
+                <input
+                    id={id}
+                    className="field"
+                    type={type}
+                    value={value}
+                    placeholder={placeholder}
+                    maxLength={maxLength}
+                    autoComplete={autoComplete}
+                    inputMode={inputMode}
+                    aria-invalid={!!error}
+                    style={error ? { borderColor: "#c2410c" } : undefined}
+                    onChange={(e) => handler(e.target.value)}
+                />
+            )}
+            {error && <p className="text-sm text-orange-700">{error}</p>}
         </div>
-    )
+    );
 }

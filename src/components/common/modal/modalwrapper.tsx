@@ -1,50 +1,55 @@
-import { useEffect, useRef } from "react"
-import CloseButton from "../button/closebutton"
+import { useEffect, useRef, type ReactNode } from "react";
+import { XIcon } from "../icons";
 
-export default function ModalWrapper({children, open, handleClose, className, transition_class}:any) {
-    const dialog_ref = useRef<HTMLDialogElement>(null)
-    // const box_ref = useRef<HTMLDivElement>(null)
-
-    const finalClose = () => {
-        // const item = dialog_ref.current as HTMLDialogElement;
-        handleClose()
-    }
+/**
+ * Native <dialog> wrapper.
+ * variant "drawer" slides in from the right; "center" pops up in the middle.
+ */
+export default function ModalWrapper({
+    children,
+    open,
+    handleClose,
+    variant = "center",
+    label,
+}: {
+    children: ReactNode;
+    open: boolean;
+    handleClose: () => void;
+    variant?: "drawer" | "center";
+    label: string;
+}) {
+    const dialog_ref = useRef<HTMLDialogElement>(null);
 
     useEffect(() => {
-        const item = dialog_ref.current as HTMLDialogElement;
-        // const box = box_ref.current as HTMLDivElement;
-        if (open) {
-            item.showModal()
-            document.body.style.overflow = 'hidden'
-            item.classList.add(transition_class);
-        } else {
-            item.close()
-            document.body.style.overflow = 'unset'
-            item.classList.remove(transition_class);
+        const dialog = dialog_ref.current;
+        if (!dialog) return;
+        if (open && !dialog.open) {
+            dialog.showModal();
+            document.body.style.overflow = "hidden";
+        } else if (!open && dialog.open) {
+            dialog.close();
         }
-    }, [open])
-
-    const close_outside = (event:any) => {
-        const dialog = dialog_ref.current as HTMLDialogElement;
-
-
-        if (event.target === dialog) {
-            finalClose()
-        }
-    }
+        if (!open) document.body.style.overflow = "";
+    }, [open]);
 
     return (
         <dialog
             ref={dialog_ref}
-            onClick={close_outside}
-            onClose={finalClose}
-            className={`relative ${className}`}
-            // style={{left: '-100%'}}
+            aria-label={label}
+            className={variant === "drawer" ? "drawer" : "center-modal"}
+            onClick={(e) => e.target === dialog_ref.current && handleClose()}
+            onClose={handleClose}
         >
-            {/* <div aria-hidden className='size-full' ref={box_ref}> */}
-                <CloseButton closeHandler={handleClose}/>
+            <div className="relative h-full">
+                <button
+                    onClick={handleClose}
+                    aria-label="Close"
+                    className="focus-ring absolute top-4 right-4 z-10 size-10 rounded-full bg-white/90 hover:bg-white shadow-sm flex items-center justify-center text-ink"
+                >
+                    <XIcon />
+                </button>
                 {children}
-            {/* </div> */}
+            </div>
         </dialog>
-    )
+    );
 }

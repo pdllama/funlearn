@@ -1,87 +1,86 @@
+import { useState, type FormEvent } from "react"
 import TextInput from "../common/input/textinput"
 import ModalWrapper from "../common/modal/modalwrapper"
-import { useState, useRef } from "react"
-import Button from "../common/button/button"
 import LoadingSpinner from "../common/loaders/spinner"
+import { CheckIcon, ClockIcon, MapPinIcon, PhoneIcon } from "../common/icons"
 
-export default function ContactModal({open, handleClose}:any) {
+const EMPTY = { fname: '', lname: '', phone_number: '', email: '', topic: 'consultation', help: '' }
 
-    const field_set_ref = useRef<HTMLFieldSetElement>(null)
-    const success_ref = useRef<HTMLDivElement>(null)
-    const loading_ref = useRef<HTMLDivElement>(null)
+const TOPICS = [
+    { value: 'consultation', label: 'Free consultation' },
+    { value: 'plans', label: 'Plans & pricing' },
+    { value: 'tutor', label: 'A specific tutor' },
+    { value: 'other', label: 'Something else' },
+]
 
-    const [form, setForm] = useState({fname: '', lname: '', phone_number: '', email: '', help: ''})
-    const [transition, setTransition] = useState(false)
-    const [success, setSuccess] = useState(false)
+export default function ContactModal({ open, handleClose }: { open: boolean, handleClose: () => void }) {
 
-    const transition_to_success = () => {
-        const field_set = field_set_ref.current as HTMLFieldSetElement;
-        field_set.classList.add('fade-out')
-        setTimeout(() => {
-            setSuccess(true);
-            setTransition(true);
-            
-            setTimeout(() => {
-                const loading = loading_ref.current as HTMLDivElement;
-                loading.classList.remove('fade-in')
-                loading.classList.add('fade-out')
-            }, 1700)
-            setTimeout(() => {
-                setTransition(false)
-            }, 2000)
-        }, 300)
+    const [form, setForm] = useState(EMPTY)
+    const [status, setStatus] = useState<'form' | 'sending' | 'sent'>('form')
+
+    const submit = (e: FormEvent) => {
+        e.preventDefault()
+        setStatus('sending')
+        setTimeout(() => setStatus('sent'), 1400)
+    }
+
+    const close = () => {
+        handleClose()
+        // Reset after the drawer has closed so the next open starts fresh.
+        if (status === 'sent') setTimeout(() => { setForm(EMPTY); setStatus('form') }, 300)
     }
 
     return (
-        <ModalWrapper 
-            open={open}
-            handleClose={handleClose}
-            transition_class='slide-in'
-            className=''
-        >
-            <div className='bg-white w-[30vw] min-w-[400px] min-h-screen max-w-[500px] p-[10px]'>
-                <div className='bg-slight-white size-full flex flex-col items-center py-[30px] gap-[20px] text-center'>
-                    <h5 className='text-meed text-black'>Contact Us</h5>
-                    <p className='text-half-smol text-black max-w-[80%]'>Feel free to get in touch for any questions/concerns and/or to book a free consultation. We will be in touch within 24 hours.</p>
-                    {success ? 
-                    transition ? 
-                        <div className='fade-in' ref={loading_ref}>
-                            <LoadingSpinner/>
-                        </div> : 
-                    <div className='w-full bg-secondary rounded-[5px] flex flex-col text-center fade-in max-w-[80%] p-[20px] gap-[10px]' ref={success_ref}>
-                        <h6 className='text-smol text-white'>Success!</h6>
-                        <p className='text-half-smol text-white'>We will contact you within 24 hours to follow up on your request</p>
+        <ModalWrapper open={open} handleClose={close} variant='drawer' label='Contact us'>
+            <div className='bg-surface h-full w-screen sm:w-[480px] overflow-y-auto'>
+                <div className='bg-primary px-7 pt-10 pb-8 flex flex-col gap-3'>
+                    <span className='eyebrow !text-primary-darker'>Get in touch</span>
+                    <h2 className='text-[36px] leading-tight text-ink'>Let's talk about your child's learning</h2>
+                    <p className='text-ink/70'>Questions, concerns, or ready to book a free consultation? We'll get back to you within 24 hours.</p>
+                </div>
+
+                <div className='px-7 py-6 grid grid-cols-1 xs:grid-cols-3 gap-3 text-sm'>
+                    <div className='card !rounded-2xl p-3 flex flex-col gap-1'><PhoneIcon size={18} className='text-secondary' /><span className='text-muted'>Call</span><span>613-123-4567</span></div>
+                    <div className='card !rounded-2xl p-3 flex flex-col gap-1'><MapPinIcon size={18} className='text-secondary' /><span className='text-muted'>Visit</span><span>123 Easy St.</span></div>
+                    <div className='card !rounded-2xl p-3 flex flex-col gap-1'><ClockIcon size={18} className='text-secondary' /><span className='text-muted'>Reply</span><span>Within 24h</span></div>
+                </div>
+
+                <div className='px-7 pb-10'>
+                    {status === 'sending' ? <LoadingSpinner label='Sending your message' /> :
+                    status === 'sent' ?
+                    <div className='card p-8 flex flex-col items-center text-center gap-4 fade-up'>
+                        <span className='size-14 rounded-full bg-secondary text-white flex items-center justify-center'><CheckIcon size={28} /></span>
+                        <h3 className='text-[28px]'>Message sent!</h3>
+                        <p className='text-muted'>Thanks{form.fname ? `, ${form.fname}` : ''}! We will contact you within 24 hours to follow up on your request.</p>
+                        <button className='btn btn-outline mt-2' onClick={close}>Close</button>
                     </div> :
-                    <fieldset className='flex flex-col justify-center items-center px-[31px] py-[23px] w-full text-start' ref={field_set_ref}>
-                        <TextInput 
-                            label='First Name'
-                            handler={(v:string) => setForm({...form, fname: v})}
-                            value={form.fname}
-                        />
-                        <TextInput 
-                            label='Last Name'
-                            handler={(v:string) => setForm({...form, lname: v})}
-                            value={form.lname}
-                        />
-                        <TextInput 
-                            label='Phone Number'
-                            handler={(v:string) => setForm({...form, phone_number: v})}
-                            value={form.phone_number}
-                        />
-                        <TextInput 
-                            label='E-mail'
-                            handler={(v:string) => setForm({...form, email: v})}
-                            value={form.email}
-                        />
-                        <TextInput 
-                            label='How can we help?'
-                            handler={(v:string) => setForm({...form, help: v})}
-                            value={form.help}
-                            textarea
-                            textboxsize='h-[160px]'
-                        />
-                        <Button size='smol' onClick={transition_to_success}>Submit</Button>
-                    </fieldset>
+                    <form className='card p-6 flex flex-col gap-4' onSubmit={submit}>
+                        <div className='grid grid-cols-1 xs:grid-cols-2 gap-4'>
+                            <TextInput label='First name' autoComplete='given-name' value={form.fname} handler={v => setForm({ ...form, fname: v })} />
+                            <TextInput label='Last name' autoComplete='family-name' value={form.lname} handler={v => setForm({ ...form, lname: v })} />
+                        </div>
+                        <TextInput label='Phone number' type='tel' autoComplete='tel' value={form.phone_number} handler={v => setForm({ ...form, phone_number: v })} />
+                        <TextInput label='E-mail' type='email' autoComplete='email' value={form.email} handler={v => setForm({ ...form, email: v })} />
+                        <fieldset className='flex flex-col gap-2'>
+                            <legend className='field-label mb-2'>What's this about?</legend>
+                            <div className='flex flex-wrap gap-2'>
+                                {TOPICS.map(t => (
+                                    <button
+                                        type='button'
+                                        key={t.value}
+                                        className={`toggle-pill ${form.topic === t.value ? 'active' : ''}`}
+                                        aria-pressed={form.topic === t.value}
+                                        onClick={() => setForm({ ...form, topic: t.value })}
+                                    >
+                                        {t.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </fieldset>
+                        <TextInput label='How can we help?' textarea rows={5} maxLength={1000} value={form.help} handler={v => setForm({ ...form, help: v })} />
+                        <button type='submit' className='btn btn-primary w-full mt-1'>Send message</button>
+                        <p className='text-xs text-muted text-center'>This is a prototype, so nothing is actually sent.</p>
+                    </form>
                     }
                 </div>
             </div>
